@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS incidents;
+DROP TABLE IF EXISTS system_logs;
+DROP TABLE IF EXISTS environments;
