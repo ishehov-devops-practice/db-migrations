@@ -1,0 +1,39 @@
+name: DB migrations CI pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-migrations:
+    name: Validate postgres migrations
+    runs-on: ubuntu-latest
+
+    services:
+      postgres-test:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: target_cluster_db
+          POSTGRES_USER: cluster_admin
+          POSTGRES_PASSWORD: admin_secure_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout schema code
+        uses: actions/checkout@v4
+
+      - name: Build migration image
+        run: docker build -t local-migrations:test .
+
+      - name: Test UP migration in live test DB
+        run: |
+          docker run --network host local-migrations:test \
+          -database "postgresql://cluster_admin:admin_secure_password@127.0.0.1:5432/target_cluster_db?sslmode=disable" up
